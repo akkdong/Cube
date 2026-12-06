@@ -59,10 +59,10 @@
   * **공통 수치 안정성 및 이상치 보호**:
     * 2x2 / 3x3 **Joseph-form 공분산 업데이트** + 대칭성 유지 + 대각 하한(`1e-9`) 보호.
     * **Huber-style 바리오 아웃라이어 게이트**: 정규화 혁신값이 `4.0 σ` 초과 시 유효 측정 분산 $R_{\text{eff}}$ 확대하여 단발성 돌풍·압력 스파이크 억제.
-* **튜닝된 기본 파라미터** (`M3/base/include/config.h`)
-  * `KF_UNIFIED_SIGMA_Z = 0.15f` (m)
-  * `KF_UNIFIED_SIGMA_A_BARO = 0.45f` (m/s²), `KF_UNIFIED_SIGMA_A_BARO_MAX = 1.20f` (m/s²)
-  * `KF_UNIFIED_ADAPT_GAIN = 15.0f`, `KF_UNIFIED_ADAPT_THRESHOLD = 1.20f`, `KF_UNIFIED_ADAPT_TAU_SEC = 0.30f` (s)
+* **튜닝된 기본 파라미터** (`M3/base/include/config.h` — 실기 `ALTLOG 60` 실측 `alt_raw_std = 0.2372 m` 반영)
+  * `KF_UNIFIED_SIGMA_Z = 0.26f` (m, 실측 `0.2372 m` + 10% 여유)
+  * `KF_UNIFIED_SIGMA_A_BARO = 0.38f` (m/s²), `KF_UNIFIED_SIGMA_A_BARO_MAX = 1.20f` (m/s²)
+  * `KF_UNIFIED_ADAPT_GAIN = 12.0f`, `KF_UNIFIED_ADAPT_THRESHOLD = 1.10f`, `KF_UNIFIED_ADAPT_TAU_SEC = 0.30f` (s)
   * `KF_UNIFIED_HUBER_SIGMA = 4.00f`
   * `KF_UNIFIED_SIGMA_A_IMU = 0.12f` (m/s²), `KF_UNIFIED_SIGMA_B_IMU = 0.03f` (m/s²/√s)
 * **기존 레거시 필터 버그 수정**
@@ -151,6 +151,13 @@
 
 * **Baro-only 개선 폭**: Beep 감지 지연 **-36%**, 90% 도달 지연 **-56%**, 발열 드리프트 **-80%**, 돌풍 스파이크 **-80%**, 정지 오경보 **0회**.
 * **IMU 모드 검증**: 초기 바이어스 `0.30 m/s²` + 드리프트(`0.002 m/s²/s`) 조건에서 40초 시점 `True = 0.380` vs `Est = 0.364 m/s²`로 수렴하며 지연 **~0.00 s** 확인.
+
+### 4.3 실기 계측(`ALTLOG 60`) 기반 재튜닝
+* 실기 60초 정지 측정 결과: `n=1201` (20.0 Hz), `alt_raw_mean=98.949 m`, **`alt_raw_std=0.2372 m`** (~2.8 Pa).
+* 초기 설정(`SIGMA_Z=0.15, SIGMA_A_BARO=0.45`)에서는 `vel_rms=0.0763 m/s`, `vel_peak=0.217 m/s`로 상승 임계치(`0.20 m/s`)를 미세 초과.
+* 실측 노이즈(`0.237 m`) 기반 재튜닝 적용 (`SIGMA_Z=0.26, SIGMA_A_BARO=0.38, SIGMA_A_MAX=1.20, ADAPT_GAIN=12.0, ADAPT_THRESHOLD=1.10`):
+  * 예상 정지 성능: `vel_rms ≈ 0.042 m/s`, `vel_peak ≈ 0.145 m/s` (10분 누적 최대 `0.159 m/s`, 오경보 **0회**)
+  * 예상 열기류 성능: Beep 지연 `1.00 s`, 50% 지연 `1.03 s`, 90% 지연 `0.99 s`, RMSE `0.672 m/s`
 
 ---
 

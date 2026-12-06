@@ -16,15 +16,15 @@
 struct UnifiedKFConfig
 {
     // Barometric altitude measurement noise std [m]
-    float sigmaZ            = 0.15f;
+    float sigmaZ            = 0.26f;
 
     // Baro-only mode: base and ceiling dynamic vertical acceleration std [m/s^2]
-    float sigmaABaro        = 0.45f;
+    float sigmaABaro        = 0.38f;
     float sigmaABaroMax     = 1.20f;
 
     // Baro-only adaptive Q parameters (signed normalized innovation EMA)
-    float adaptGain         = 15.0f;
-    float adaptThreshold    = 1.20f;
+    float adaptGain         = 12.0f;
+    float adaptThreshold    = 1.10f;
     float adaptTauSec       = 0.30f;
 
     // Huber-style baro outlier gate (in innovation sigmas; <= 0 disables)

@@ -39,12 +39,12 @@
 // Kalman filter settings (SI units: m, m/s, m/s^2, s)
 //
 
-// UnifiedKF tuned defaults (BMP280 X16 IIR-Off @ 20Hz; IMU-ready)
-#define KF_UNIFIED_SIGMA_Z                      (0.15f) // Baro altitude std [m]
-#define KF_UNIFIED_SIGMA_A_BARO                 (0.45f) // Baro-only base accel std [m/s^2]
+// UnifiedKF tuned defaults (BMP280 X16 IIR-Off @ 20Hz; tuned for measured alt_raw_std=0.237m)
+#define KF_UNIFIED_SIGMA_Z                      (0.26f) // Baro altitude std [m] (real HW 0.237m + 10% margin)
+#define KF_UNIFIED_SIGMA_A_BARO                 (0.38f) // Baro-only base accel std [m/s^2]
 #define KF_UNIFIED_SIGMA_A_BARO_MAX             (1.20f) // Baro-only adaptive accel ceiling [m/s^2]
-#define KF_UNIFIED_ADAPT_GAIN                   (15.0f) // Adaptive Q scale gain
-#define KF_UNIFIED_ADAPT_THRESHOLD              (1.20f) // Signed normalized innovation EMA threshold
+#define KF_UNIFIED_ADAPT_GAIN                   (12.0f) // Adaptive Q scale gain
+#define KF_UNIFIED_ADAPT_THRESHOLD              (1.10f) // Signed normalized innovation EMA threshold
 #define KF_UNIFIED_ADAPT_TAU_SEC                (0.30f) // Innovation EMA time constant [s]
 #define KF_UNIFIED_HUBER_SIGMA                  (4.00f) // Baro outlier gate [sigma]
 #define KF_UNIFIED_SIGMA_A_IMU                  (0.12f) // Future IMU vertical accel std [m/s^2]
