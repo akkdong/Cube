@@ -21,8 +21,9 @@ class VarioFilter_RobinKF : public IVarioFilter
 {
 public:
 	// IVarioFilter
-	void					update(float altitude, float va, float* altitudeFiltered, float* vv);
-	void					reset(float altitude);
+	void					update(float altitude, float va, float dt, bool hasAccel,
+	                               float* altitudeFiltered, float* vv) override;
+	void					reset(float altitude) override;
 
 	/**
 	 * Constructor.
@@ -39,7 +40,7 @@ public:
 	 * @param acceleration vertical acceleration in Earth frame (positive in the zenith direction) [m/s^2].
 	 * @param dt update/sampling period [s].
 	 */
-	void propagate(float acceleration);
+	void propagate(float acceleration, float dt = 1.0f / 25.0f);
 
 	/**
 	 * State correction update. Use this method if you use multiple sensors measuring the altitude.

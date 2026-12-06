@@ -3,7 +3,8 @@
 
 #include <stdlib.h>
 #include <stdint.h>
-#include <memory.h>
+#include <string.h>
+#include <strings.h>
 #include "HostCommand.h"
 #include "logger.h"
 
@@ -31,12 +32,43 @@ int HostCommand::push(int ch)
         if (mPos > 0)
         {
             LOGv(">> %s", mBuffer);
-            if (strncmp(mBuffer, "MUTE ", 5) == 0)
+            if (strncasecmp(mBuffer, "MUTE ", 5) == 0)
             {
                 cmd = CMD_MUTE;
-                
+
                 mLastCommand.cmd = CMD_MUTE;
-                mLastCommand.mute.state = parseBoolean(&mBuffer[5]) ? 1 : 0; 
+                mLastCommand.mute.state = parseBoolean(&mBuffer[5]) ? 1 : 0;
+            }
+            else if (strncasecmp(mBuffer, "ALTLOG", 6) == 0 &&
+                     (mBuffer[6] == '\0' || mBuffer[6] == ' '))
+            {
+                cmd = CMD_ALTLOG;
+                mLastCommand.cmd = CMD_ALTLOG;
+
+                const char* arg = (mBuffer[6] == ' ') ? &mBuffer[7] : "";
+                while (*arg == ' ')
+                    ++arg;
+
+                if (*arg == '\0')
+                {
+                    // Bare "ALTLOG": start continuous logging
+                    mLastCommand.altLog.enable = 1;
+                    mLastCommand.altLog.durationSec = 0;
+                }
+                else
+                {
+                    int val = atoi(arg);
+                    if (val >= 2)
+                    {
+                        mLastCommand.altLog.enable = 1;
+                        mLastCommand.altLog.durationSec = (uint16_t)(val > 3600 ? 3600 : val);
+                    }
+                    else
+                    {
+                        mLastCommand.altLog.enable = parseBoolean(arg) ? 1 : 0;
+                        mLastCommand.altLog.durationSec = 0;
+                    }
+                }
             }
         }
 
@@ -45,7 +77,7 @@ int HostCommand::push(int ch)
     else
     {
         if (mPos < sizeof(mBuffer) - 1)
-            mBuffer[mPos++] = ch;
+            mBuffer[mPos++] = (char)ch;
     }
 
     return cmd;
@@ -53,7 +85,7 @@ int HostCommand::push(int ch)
 
 bool HostCommand::parseBoolean(const char* str)
 {
-    // True, False, On, Off, (number): mute(> 0), unmute(== 0)
+    // True, False, On, Off, (number): >0 -> true, 0 -> false
     if (strcasecmp(str, "true") == 0)
         return true;
     if (strcasecmp(str, "false") == 0)

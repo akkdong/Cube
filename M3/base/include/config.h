@@ -30,22 +30,29 @@
 #define VARIOMETER_LK8_SENTENCE					(2)
 #define VARIOMETER_DEFAULT_NMEA_SENTENCE		VARIOMETER_LK8_SENTENCE
 
-#define VARIOMETER_SENTENCE_DELAY				(1000)  //  tick = 1000/25 = 40, 25 tick = 1000
+#define VARIOMETER_SENTENCE_DELAY				(1000)  //  tick = 1000/20 = 50, 20 tick = 1000
 #define VARIOMETER_DEFAULT_DAMPING_FACTOR 		(0.05)	// x1 = x0 + (x1 - x0) * damping_factor
 
-#define SENSOR_UPDATE_FREQUENCY                 (25)    // 25Hz
+#define SENSOR_UPDATE_FREQUENCY                 (20)    // 20Hz (50ms; matches BMP280 X16 ~40.9ms typ / 47.5ms max)
 
 
-// Kalman filter settings
+// Kalman filter settings (SI units: m, m/s, m/s^2, s)
 //
 
-// Variometer class configuration
-#define POSITION_MEASURE_STANDARD_DEVIATION 	(0.1)
-#define ACCELERATION_MEASURE_STANDARD_DEVIATION (0.3)
+// UnifiedKF tuned defaults (BMP280 X16 IIR-Off @ 20Hz; IMU-ready)
+#define KF_UNIFIED_SIGMA_Z                      (0.15f) // Baro altitude std [m]
+#define KF_UNIFIED_SIGMA_A_BARO                 (0.45f) // Baro-only base accel std [m/s^2]
+#define KF_UNIFIED_SIGMA_A_BARO_MAX             (1.20f) // Baro-only adaptive accel ceiling [m/s^2]
+#define KF_UNIFIED_ADAPT_GAIN                   (15.0f) // Adaptive Q scale gain
+#define KF_UNIFIED_ADAPT_THRESHOLD              (1.20f) // Signed normalized innovation EMA threshold
+#define KF_UNIFIED_ADAPT_TAU_SEC                (0.30f) // Innovation EMA time constant [s]
+#define KF_UNIFIED_HUBER_SIGMA                  (4.00f) // Baro outlier gate [sigma]
+#define KF_UNIFIED_SIGMA_A_IMU                  (0.12f) // Future IMU vertical accel std [m/s^2]
+#define KF_UNIFIED_SIGMA_B_IMU                  (0.03f) // Future IMU bias random walk [m/s^2/sqrt(s)]
 
-// KalmanFilter class configuration
+// Legacy HarInAir KF3 configuration (retained for comparison)
 #define KF_ZMEAS_VARIANCE       				(500.0f)
-#define KF_ZACCEL_VARIANCE      				(8000.0f)
+#define KF_ZACCEL_VARIANCE      				(6000.0f)
 #define KF_ACCELBIAS_VARIANCE   				(1.0f)
 
 

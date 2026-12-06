@@ -99,6 +99,76 @@ float AbstractBme280::getPressure() const {
   return (float)pressure / 256;
 }
 
+bool AbstractBme280::getPressureAndTemperature(float* pressureOut,
+                                               float* temperatureOut) const {
+  uint8_t buf[6] = {0};
+  if (!readBurst(Bme280RegisterAddressPressureData, buf, 6)) {
+    return false;
+  }
+
+  int32_t rawPressure =
+      ((int32_t)buf[0] << 16) | ((int32_t)buf[1] << 8) | (int32_t)buf[2];
+  int32_t rawTemperature =
+      ((int32_t)buf[3] << 16) | ((int32_t)buf[4] << 8) | (int32_t)buf[5];
+
+  // Reject unmeasured (0x800000) or bus-stuck (0x000000 / 0xFFFFFF) values
+  if (rawPressure == 0x800000 || rawTemperature == 0x800000 ||
+      rawPressure == 0x000000 || rawPressure == 0xFFFFFF ||
+      rawTemperature == 0x000000 || rawTemperature == 0xFFFFFF) {
+    return false;
+  }
+
+  rawTemperature >>= 4;
+  rawPressure >>= 4;
+
+  // Compensate temperature first (updates temperatureFine_ for pressure)
+  int32_t tVar1 =
+      ((((rawTemperature >> 3) - ((int32_t)calibrationData_.digT1 << 1))) *
+       ((int32_t)calibrationData_.digT2)) >>
+      11;
+  int32_t tVar2 =
+      (((((rawTemperature >> 4) - ((int32_t)calibrationData_.digT1)) *
+         ((rawTemperature >> 4) - ((int32_t)calibrationData_.digT1))) >>
+        12) *
+       ((int32_t)calibrationData_.digT3)) >>
+      14;
+  temperatureFine_ = tVar1 + tVar2;
+
+  float temperature = (float)((temperatureFine_ * 5 + 128) >> 8) / 100.0f;
+
+  // Compensate pressure using same-sample temperatureFine_
+  int64_t pVar1 = ((int64_t)temperatureFine_) - 128000;
+  int64_t pVar2 = pVar1 * pVar1 * (int64_t)calibrationData_.digP6;
+  pVar2 = pVar2 + ((pVar1 * (int64_t)calibrationData_.digP5) << 17);
+  pVar2 = pVar2 + (((int64_t)calibrationData_.digP4) << 35);
+  pVar1 = ((pVar1 * pVar1 * (int64_t)calibrationData_.digP3) >> 8) +
+          ((pVar1 * (int64_t)calibrationData_.digP2) << 12);
+  pVar1 =
+      (((((int64_t)1) << 47) + pVar1)) * ((int64_t)calibrationData_.digP1) >> 33;
+
+  if (pVar1 == 0) {
+    return false;
+  }
+
+  int64_t pressure = 1048576 - rawPressure;
+  pressure = (((pressure << 31) - pVar2) * 3125) / pVar1;
+  pVar1 = (((int64_t)calibrationData_.digP9) * (pressure >> 13) *
+           (pressure >> 13)) >>
+          25;
+  pVar2 = (((int64_t)calibrationData_.digP8) * pressure) >> 19;
+
+  pressure = ((pressure + pVar1 + pVar2) >> 8) +
+             (((int64_t)calibrationData_.digP7) << 4);
+
+  if (pressureOut != nullptr) {
+    *pressureOut = (float)pressure / 256.0f;
+  }
+  if (temperatureOut != nullptr) {
+    *temperatureOut = temperature;
+  }
+  return true;
+}
+
 float AbstractBme280::getHumidity() const {
   /*
   getTemperature();
@@ -329,6 +399,37 @@ uint32_t Bme280TwoWire::read24(const uint8_t registerAddress) const {
   return value;
 }
 
+bool Bme280TwoWire::readBurst(const uint8_t registerAddress, uint8_t* buffer,
+                              uint8_t length) const {
+  assert(wire_ != nullptr);
+  if (buffer == nullptr || length == 0) {
+    return false;
+  }
+
+  wire_->lock();
+  wire_->beginTransmission(address_);
+  wire_->write(registerAddress);
+  uint8_t err = wire_->endTransmission(false);
+  if (err != 0) {
+    wire_->unlock();
+    return false;
+  }
+  uint8_t received = wire_->requestFrom(address_, length);
+  if (received != length) {
+    while (wire_->available()) {
+      (void)wire_->read();
+    }
+    wire_->unlock();
+    return false;
+  }
+  for (uint8_t i = 0; i < length; ++i) {
+    buffer[i] = (uint8_t)wire_->read();
+  }
+  wire_->unlock();
+
+  return true;
+}
+
 Bme280FourWire::Bme280FourWire() : spi_(nullptr) {}
 
 Bme280FourWire::~Bme280FourWire() {}
@@ -426,4 +527,29 @@ uint32_t Bme280FourWire::read24(const uint8_t registerAddress) const {
   spi_->endTransaction();
 
   return value;
+}
+
+bool Bme280FourWire::readBurst(const uint8_t registerAddress, uint8_t* buffer,
+                               uint8_t length) const {
+  assert(spi_ != nullptr);
+  if (buffer == nullptr || length == 0) {
+    return false;
+  }
+
+  ControlByte control;
+  control.registerAddress = registerAddress;
+  control.rw = 1;
+
+  spi_->beginTransaction(spiSettings_);
+  digitalWrite(csPin_, LOW);
+
+  spi_->transfer(control.value);
+  for (uint8_t i = 0; i < length; ++i) {
+    buffer[i] = spi_->transfer(0);
+  }
+
+  digitalWrite(csPin_, HIGH);
+  spi_->endTransaction();
+
+  return true;
 }

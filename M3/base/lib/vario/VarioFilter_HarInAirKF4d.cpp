@@ -109,7 +109,7 @@ void VarioFilter_HarInAirKF4d::predict(float dt)
 	float dt4div2 = dt4*0.5f; // dt^4/2
 	float dt4div4 = dt4*0.25f; // dt^4/4
 	
-	float p00 = Pzz + 2.0f*Pzv*dt + (Pza - Pzb)*dt2  + Pvv*dt2div2 + (Pva - Pvb)*dt3 + (Paa+Pbb)*dt4div4 - Pab*dt4div2;
+	float p00 = Pzz + 2.0f*Pzv*dt + (Pza - Pzb)*dt2  + Pvv*dt2 + (Pva - Pvb)*dt3 + (Paa+Pbb)*dt4div4 - Pab*dt4div2;
 	float p01 = Pzv + dt*(Pza - Pzb + Pvv) + 3.0f*dt2div2*(Pva - Pvb) - Pab*dt3 + (Paa + Pbb)*dt3div2;
 	float p02 = Pza + Pva*dt + (Paa - Pba)*dt2div2;
 	float p03 = Pzb + Pvb*dt + (Pab - Pbb)*dt2div2;
@@ -161,19 +161,15 @@ void VarioFilter_HarInAirKF4d::predict(float dt)
 // | zsensor_variance  0                |  
 // | 0                 asensor_variance |
 
-void VarioFilter_HarInAirKF4d::update(float zm, float am, float* pz, float* pv) 
+void VarioFilter_HarInAirKF4d::update(float zm, float am, float dt, bool /*hasAccel*/,
+                                      float* pz, float* pv) 
 {
 	//
 	zm = zm * 100.0f; // m --> cm
+	am = am * 100.0f; // m/s^2 --> cm/s^2
 
-	//
-	#if 0
-	uint32_t lastTick = get_tick();
-	float dt = ((float)(lastTick - t_)) / 1000.0;
-	t_ = lastTick;
-	#else
-	float dt = 1.0 / KALMAN_UPDATE_FREQ; // 25Hz
-	#endif
+	if (dt <= 0.0f)
+		dt = 1.0f / KALMAN_UPDATE_FREQ;
 
 	predict(dt);
 
@@ -200,8 +196,8 @@ void VarioFilter_HarInAirKF4d::update(float zm, float am, float* pz, float* pv)
 
 	// Compute S_k_inv
 	float divisor = s00*s11 - s10*s01;
-	float sdetinv = 1.0f/(divisor);
-	if (isnan(divisor) || isnan(sdetinv))
+	float sdetinv = (fabsf(divisor) > 1.0e-9f) ? (1.0f / divisor) : NAN;
+	if (!isfinite(divisor) || !isfinite(sdetinv))
 	{
 		LOGd("sdetinv = %f, divisor = %f\n", sdetinv, divisor);
 		*pz = State.z / 100.0f; // cm --> m

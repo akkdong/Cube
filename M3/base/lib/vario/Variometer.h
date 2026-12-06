@@ -8,6 +8,7 @@
 
 #include "abstract/Barometer.h"
 #include "abstract/VarioFilter.h"
+#include "abstract/VerticalAccel.h"
 
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -19,7 +20,7 @@ public:
 	Variometer();
 
 public:
-	virtual int				begin(IBarometer* baro, IVarioFilter* filter);
+	virtual int				begin(IBarometer* baro, IVarioFilter* filter, IVerticalAccel* accel = nullptr);
 	virtual void			end();
 
 	virtual int				update();
@@ -42,16 +43,20 @@ protected:
 	void					updateInternal();
 
 	float					calculateSeaLevel(float pressure, float temperature, float altitude);
+	float					pressureToAltitudeISA(float pressurePa, float seaLevelPa);
 
 protected:
-	// sensor
+	// sensors
     IBarometer *            baroSensor;
+    IVerticalAccel *        accelSensor;
     // filter
     IVarioFilter*           varioFilter;
 
-    // vario
+    // vario timing & warmup
 	int						updateCount;
-	uint32_t				lastUpdateTick;
+	float					warmupAltSum;
+	uint32_t				lastUpdateUs;
+	uint32_t				lastFilterUs;
     
 	float					pressure;
 	float					temperature;

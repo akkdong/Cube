@@ -32,11 +32,12 @@ void VarioFilter_RobinKF::Reset(float alt)
 	h = alt;
 }
 
-void VarioFilter_RobinKF::propagate(float acceleration)
+void VarioFilter_RobinKF::propagate(float acceleration, float dt)
 {
 	// Repeated arithmetics
-	#define dt 			(1.0 / KALMAN_UPDATE_FREQ) // 25Hz   
-	#define _dtdt	 	(dt * dt)
+	if (dt <= 0.0f)
+		dt = 1.0f / KALMAN_UPDATE_FREQ;
+	float _dtdt = dt * dt;
 
 	// The state vector is defined as x = [h v]' where  'h' is altitude above ground and 'v' velocity, both
 	// aligned with the vertical direction of the Earth NED frame, but positive direction being upwards to zenith.
@@ -150,12 +151,22 @@ void VarioFilter_RobinKF::Debug()
 }
 
 
-void VarioFilter_RobinKF::update(float altitude, float va, float* altitudeFiltered, float* vv)
+void VarioFilter_RobinKF::update(float altitude, float va, float dt, bool hasAccel,
+                                 float* altitudeFiltered, float* vv)
 {
+	this->propagate(hasAccel ? va : 0.0f, dt);
+	this->update(altitude);
+
+	*altitudeFiltered = this->h;
+	*vv = this->v;
 }
 
 void VarioFilter_RobinKF::reset(float altitude)
 {
 	h = altitude;
 	v = 0.0f;
+	P[0][0] = 1.0f;
+	P[0][1] = 0.0f;
+	P[1][0] = 0.0f;
+	P[1][1] = 1.0f;
 }

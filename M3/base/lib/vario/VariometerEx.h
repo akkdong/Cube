@@ -18,7 +18,7 @@ public:
     VariometerEx(Beeper& beeper);
 
 public:
-	int				begin(IBarometer* baro, IVarioFilter* filter) override;
+	int				begin(IBarometer* baro, IVarioFilter* filter, IVerticalAccel* accel = nullptr) override;
 
 	int				update() override;
 	void			resetUpdate() override;

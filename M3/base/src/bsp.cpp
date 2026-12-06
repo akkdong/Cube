@@ -12,12 +12,15 @@
 
 static Bme280Settings varioSettings() 
 {
+	// BMP280 X16 pressure + X1 temperature, IIR Off, 0.5ms standby:
+	// - Typical measurement period ~40.9 ms (max ~47.5 ms) -> 20 Hz (50 ms) polling guarantees 100% fresh samples.
+	// - IIR Off removes ~0.7-1.0 s sensor-side phase lag and avoids colored noise into the Kalman filter.
 	return {
 		.mode = Bme280Mode::Normal,
-		.temperatureOversampling = Bme280Oversampling::X2,
+		.temperatureOversampling = Bme280Oversampling::X1,
 		.pressureOversampling = Bme280Oversampling::X16,
-		.humidityOversampling = Bme280Oversampling::X2,
-		.filter = Bme280Filter::X16,
+		.humidityOversampling = Bme280Oversampling::Off,
+		.filter = Bme280Filter::Off,
 		.standbyTime = Bme280StandbyTime::Ms0_5			
 	};
 }

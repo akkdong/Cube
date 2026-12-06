@@ -26,8 +26,9 @@ public:
 	void					end();
 
 	// IVarioFilter
-	void					update(float altitude, float va, float* altitudeFiltered, float* vv);
-	void					reset(float altitude);
+	void					update(float altitude, float va, float dt, bool hasAccel,
+	                               float* altitudeFiltered, float* vv) override;
+	void					reset(float altitude) override;
 	
 protected:
 	void					predict(/*float zAccelVariance,*/ float dt);

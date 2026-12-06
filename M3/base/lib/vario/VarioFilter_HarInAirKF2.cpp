@@ -2,7 +2,7 @@
 //
 
 #ifdef ARDUINO
-#include <Arduino.H>
+#include <Arduino.h>
 #else
 #include <SDL2/SDL.h>
 #endif
@@ -47,21 +47,16 @@ void VarioFilter_HarInAirKF2::reset(float altitude)
 	Pvv_ = 1500.0f;
 }
 
-void VarioFilter_HarInAirKF2::update(float altitude, float va, float* altitudeFilteredPtr, float* varioPtr)
+void VarioFilter_HarInAirKF2::update(float altitude, float /*va*/, float dt, bool /*hasAccel*/,
+                                     float* altitudeFilteredPtr, float* varioPtr)
 {
 	//
 	#if USE_CM
 	altitude = altitude * 100.0f; // m --> cm
 	#endif
 
-	// delta time
-	#if 0
-	uint32_t lastTick = get_tick();
-	float dt = ((float)(lastTick - t_)) / 1000.0;
-	t_ = lastTick;
-	#else
-	float dt = 1.0 / KALMAN_UPDATE_FREQ; // 25Hz
-	#endif
+	if (dt <= 0.0f)
+		dt = 1.0f / KALMAN_UPDATE_FREQ;
 
 	// predict
 	predict(dt);

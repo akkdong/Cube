@@ -137,6 +137,8 @@ class Bme280 {
   virtual float getTemperature() const = 0;
   virtual float getPressure() const = 0;
   virtual float getHumidity() const = 0;
+  virtual bool getPressureAndTemperature(float* pressure,
+                                         float* temperature) const = 0;
 
   virtual void setSettings(const Bme280Settings settings) = 0;
   virtual void reset() = 0;
@@ -228,6 +230,8 @@ class AbstractBme280 : public Bme280 {
   float getTemperature() const final;
   float getPressure() const final;
   float getHumidity() const final;
+  bool getPressureAndTemperature(float* pressure,
+                                 float* temperature) const final;
 
   void setSettings(const Bme280Settings settings) final;
   void reset() final;
@@ -252,6 +256,8 @@ class AbstractBme280 : public Bme280 {
   uint16_t read16LittleEndian(const uint8_t registerAddress) const;
   int16_t read16SignedLittleEndian(const uint8_t registerAddress) const;
   virtual uint32_t read24(const uint8_t registerAddress) const = 0;
+  virtual bool readBurst(const uint8_t registerAddress, uint8_t* buffer,
+                         uint8_t length) const = 0;
 
   uint8_t chipId_;
 
@@ -283,6 +289,8 @@ class Bme280TwoWire final : public ::internal::AbstractBme280 {
   uint8_t read8(const uint8_t registerAddress) const;
   uint16_t read16(const uint8_t registerAddress) const;
   uint32_t read24(const uint8_t registerAddress) const;
+  bool readBurst(const uint8_t registerAddress, uint8_t* buffer,
+                 uint8_t length) const;
 
   uint8_t address_;
   TwoWireEx *wire_;
@@ -311,6 +319,8 @@ class Bme280FourWire final : public ::internal::AbstractBme280 {
   uint8_t read8(const uint8_t registerAddress) const;
   uint16_t read16(const uint8_t registerAddress) const;
   uint32_t read24(const uint8_t registerAddress) const;
+  bool readBurst(const uint8_t registerAddress, uint8_t* buffer,
+                 uint8_t length) const;
 
   uint8_t csPin_;
   SPIClass *spi_;

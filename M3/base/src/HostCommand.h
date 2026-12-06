@@ -20,16 +20,23 @@ public:
     enum CommandType {
         CMD_UNKNOWN,
         CMD_MUTE,
+        CMD_ALTLOG,
     };
 
     struct Mute {
         uint8_t state; // 0: unmute, others: mute
     };
 
+    struct AltLog {
+        uint8_t  enable;      // 0: stop, 1: start
+        uint16_t durationSec; // 0: continuous, >0: auto-stop after N seconds
+    };
+
     struct Command {
         CommandType cmd;
         union {
-            Mute mute;
+            Mute   mute;
+            AltLog altLog;
         };
     };
 

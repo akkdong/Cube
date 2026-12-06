@@ -32,8 +32,9 @@ public:
 
 public:
 	// IVarioFilter
-	void            update(float altitude, float va, float* altitudeFiltered, float* vv);
-	void            reset(float altitude);
+	void            update(float altitude, float va, float dt, bool hasAccel,
+	                       float* altitudeFiltered, float* vv) override;
+	void            reset(float altitude) override;
 
 	void            begin(float aVariance, float kAdapt, float zInitial, float vInitial = 1.0f, float aInitial = 1.0f);
 	void            end();

@@ -2,6 +2,7 @@
 //
 
 #include "board.h"
+#include "config.h"
 #include "logger.h"
 #include "utils.h"
 
@@ -19,9 +20,9 @@ VariometerEx::VariometerEx(Beeper& _beeper)
 
  }
 
-int VariometerEx::begin(IBarometer* baro, IVarioFilter* filter)
+int VariometerEx::begin(IBarometer* baro, IVarioFilter* filter, IVerticalAccel* accel)
 {
-    int ret = Variometer::begin(baro, filter);
+    int ret = Variometer::begin(baro, filter, accel);
 
     this->create();
 
@@ -46,8 +47,8 @@ void VariometerEx::TaskProc()
 {
     LOGd("VariometerEx::TaskProc()");
 
-    accumulateVario.begin(1000, 25);
-    accumulatePressure.begin(1000, 25);
+    accumulateVario.begin(1000, SENSOR_UPDATE_FREQUENCY);
+    accumulatePressure.begin(1000, SENSOR_UPDATE_FREQUENCY);
 
     TickType_t prevWakeTime = xTaskGetTickCount();
     //uint32_t tick = millis();
@@ -80,6 +81,6 @@ void VariometerEx::TaskProc()
         }
         leave();
 
-        vTaskDelayUntil(&prevWakeTime, pdMS_TO_TICKS(1000 / 25));
+        vTaskDelayUntil(&prevWakeTime, pdMS_TO_TICKS(1000 / SENSOR_UPDATE_FREQUENCY));
     }
 }

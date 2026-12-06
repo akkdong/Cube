@@ -2,7 +2,7 @@
 //
 
 #ifdef ARDUINO
-#include <Arduino.H>
+#include <Arduino.h>
 #else
 #include <SDL2/SDL.h>
 #endif
@@ -36,23 +36,18 @@ int VarioFilter_HarInAirKF3::begin(float zVariance, float zAccelVariance, float 
 	return 0;
 }
 
-void VarioFilter_HarInAirKF3::update(float altitude, float va, float* altitudeFilteredPtr, float* varioPtr)
+void VarioFilter_HarInAirKF3::update(float altitude, float va, float dt, bool /*hasAccel*/,
+                                     float* altitudeFilteredPtr, float* varioPtr)
 {
-	// delta time
-	#if 0
-	uint32_t lastTick = get_tick();
-	float dt = ((float)(lastTick - t_)) / 1000.0;
-	t_ = lastTick;
-	#else
-	float dt = 1.0 / KALMAN_UPDATE_FREQ; // 25Hz
-	#endif
+	if (dt <= 0.0f)
+		dt = 1.0f / KALMAN_UPDATE_FREQ;
 
 	//
-	// prediction
+	// prediction (exact kinematics matching F matrix: z += v*dt + 0.5*a*dt^2)
 	//
 	float accel = va - aBias_;
+	z_ += v_ * dt + 0.5f * accel * dt * dt;
 	v_ += accel * dt;
-	z_ += v_ * dt;
 
 	// Predict State Covariance matrix
 	float t00,t01,t02;
